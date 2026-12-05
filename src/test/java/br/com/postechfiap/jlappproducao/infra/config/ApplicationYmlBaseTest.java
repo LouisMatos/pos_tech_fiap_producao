@@ -20,8 +20,7 @@ class ApplicationYmlBaseTest {
 
     assertNotNull(props);
     for (String key : new String[] {"mq.queues.cozinha", "mq.queues.statuspedidos",
-        "mq.exchanges.direct", "mq.routing.key.statuspedidos", "mq.routing.key.cozinha",
-        "spring.jpa.hibernate.ddl-auto"}) {
+        "spring.jpa.hibernate.ddl-auto", "spring.rabbitmq.listener.simple.retry.enabled"}) {
       assertNotNull(props.getProperty(key), "faltando no application.yml: " + key);
     }
   }

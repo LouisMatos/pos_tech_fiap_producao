@@ -10,4 +10,6 @@ public interface ProducaoRepository extends JpaRepository<ProducaoSchema, Long> 
 
   Optional<ProducaoSchema> findByNumeroPedido(String numeroPedido);
 
+  boolean existsByNumeroPedido(String numeroPedido);
+
 }

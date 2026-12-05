@@ -1,7 +1,6 @@
 package br.com.postechfiap.jlappproducao.usecase.producao;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -84,25 +83,31 @@ public class ProducaoUseCaseTest {
     verify(pedidoPublisher, never()).send(any());
   }
 
+  private static final String EVENTO =
+      "{\"id\":7,\"numeroPedido\":\"IXUHGD\",\"estado\":\"RECEBIDO\",\"campoNovo\":1}";
+
   @Test
-  public void shouldProcessPedidoSuccessfully() {
-    String message = "{\"estado\":\"EM_PRODUCAO\"}";
-    ProducaoDTO producaoDTO = new ProducaoDTO();
-    when(producaoGateway.inserir(any())).thenReturn(producaoDTO);
+  public void processarPedidoInsereQuandoNovo() throws JsonProcessingException {
+    when(producaoGateway.existePedido("IXUHGD")).thenReturn(false);
 
-    boolean result = producaoUseCase.processarPedido(message);
+    producaoUseCase.processarPedido(EVENTO);
 
-    assertTrue(result);
-    verify(log, times(0)).info(anyString(), any());
+    verify(producaoGateway).inserir(any());
   }
 
   @Test
-  public void shouldNotProcessPedidoWhenJsonProcessingExceptionOccurs() {
-    String message = "invalidJson";
+  public void processarPedidoIgnoraMensagemRepetida() throws JsonProcessingException {
+    when(producaoGateway.existePedido("IXUHGD")).thenReturn(true);
 
-    boolean result = producaoUseCase.processarPedido(message);
+    producaoUseCase.processarPedido(EVENTO);
 
-    assertTrue(result);
-    verify(log, never()).info(anyString(), any());
+    verify(producaoGateway, never()).inserir(any());
+  }
+
+  @Test
+  public void processarPedidoPropagaJsonInvalidoParaIrParaDlq() {
+    assertThrows(JsonProcessingException.class,
+        () -> producaoUseCase.processarPedido("invalidJson"));
+    verify(producaoGateway, never()).inserir(any());
   }
 }

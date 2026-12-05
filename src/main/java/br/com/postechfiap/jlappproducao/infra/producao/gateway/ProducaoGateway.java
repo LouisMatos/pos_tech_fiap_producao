@@ -48,4 +48,9 @@ public class ProducaoGateway implements IProducaoGateway {
     return ProducaoMapper.toProducaoDTO(pedidoSchema);
   }
 
+  @Override
+  public boolean existePedido(String numeroPedido) {
+    return producaoRepository.existsByNumeroPedido(numeroPedido);
+  }
+
 }

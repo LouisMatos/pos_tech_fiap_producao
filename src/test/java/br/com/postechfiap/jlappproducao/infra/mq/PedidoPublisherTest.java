@@ -1,21 +1,23 @@
 package br.com.postechfiap.jlappproducao.infra.mq;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.times;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.core.RabbitOperations;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import br.com.postechfiap.jlappproducao.domain.producao.dto.ProducaoDTO;
 
-public class PedidoPublisherTest {
+@ExtendWith(MockitoExtension.class)
+class PedidoPublisherTest {
 
   @Mock
   private RabbitTemplate rabbitTemplate;
@@ -26,31 +28,22 @@ public class PedidoPublisherTest {
   @InjectMocks
   private PedidoPublisher pedidoPublisher;
 
-  @BeforeEach
-  public void setup() {
-    MockitoAnnotations.openMocks(this);
+  @Test
+  @SuppressWarnings("unchecked")
+  void sendPublicaEAguardaConfirmDoBroker() throws JsonProcessingException {
+    when(statusPedidoQueue.getName()).thenReturn("status-pedidos-mq");
+    when(rabbitTemplate.invoke(any(RabbitOperations.OperationsCallback.class)))
+        .thenAnswer(inv -> ((RabbitOperations.OperationsCallback<Object>) inv.getArgument(0))
+            .doInRabbit(rabbitTemplate));
+
+    pedidoPublisher.send(new ProducaoDTO());
+
+    verify(rabbitTemplate).convertAndSend(eq("status-pedidos-mq"), any(String.class));
+    verify(rabbitTemplate).waitForConfirmsOrDie(PedidoPublisher.TIMEOUT_CONFIRM_MS);
   }
 
   @Test
-  public void shouldSendProducaoDTOAsJson() throws JsonProcessingException {
-    ProducaoDTO producaoDTO = new ProducaoDTO();
-    when(statusPedidoQueue.getName()).thenReturn("testQueue");
-
-    pedidoPublisher.send(producaoDTO);
-
-    verify(rabbitTemplate, times(1)).convertAndSend(anyString(), anyString());
+  void convertIntoJsonSerializaEvento() throws JsonProcessingException {
+    assertTrue(pedidoPublisher.convertIntoJson(new ProducaoDTO()).contains("\"estado\""));
   }
-
-  @Test
-  public void shouldConvertEventToJSON() throws JsonProcessingException {
-    ProducaoDTO producaoDTO = new ProducaoDTO();
-
-    String json = pedidoPublisher.convertIntoJson(producaoDTO);
-
-    assertNotNull(json);
-    // assertTrue(json.contains("\"id\":null")); // assuming id is a field in EventoPedidoDTO
-  }
-
-
-
 }

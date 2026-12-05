@@ -25,24 +25,23 @@ public class ProducaoUseCase {
 
 
 
-  public boolean processarPedido(String message) {
+  // Idempotente por numeroPedido: mensagem repetida é confirmada sem efeito. Falha de parse ou
+  // de banco sobe para o listener (retry e depois DLQ).
+  public void processarPedido(String message) throws JsonProcessingException {
     ObjectMapper mapper = new ObjectMapper();
     mapper.registerModule(new JavaTimeModule());
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    try {
-      ProducaoDTO producaoDTO = mapper.readValue(message, ProducaoDTO.class);
+    ProducaoDTO producaoDTO = mapper.readValue(message, ProducaoDTO.class);
 
-      ProducaoDTO dto = producaoGateway.inserir(producaoDTO);
-
-      log.info("Pedido para produção recebido e processado com sucesso: {}", dto);
-
-    } catch (JsonProcessingException e) {
-      e.printStackTrace();
+    if (producaoGateway.existePedido(producaoDTO.getNumeroPedido())) {
+      log.info("Pedido {} já está na produção: mensagem repetida ignorada.",
+          producaoDTO.getNumeroPedido());
+      return;
     }
 
-    return true;
-
+    ProducaoDTO dto = producaoGateway.inserir(producaoDTO);
+    log.info("Pedido para produção recebido e processado com sucesso: {}", dto);
   }
 
   public ProducaoDTO buscaPedidoNumeroPedido(String numero_pedido) {
@@ -67,7 +66,7 @@ public class ProducaoUseCase {
       pedidoPublisher.send(dto);
       log.info("Pedido enviado para fila status-pedidos-mq: {}", dto.toString());
     } catch (JsonProcessingException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("Falha ao serializar o status do pedido " + numero_pedido, e);
     }
     return dto;
   }

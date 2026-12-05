@@ -70,14 +70,3 @@ spring:
    console:
      enabled: true
    path: /h2-console
-
-mq:
-  queues:
-    cozinha: cozinha-mq
-    statuspedidos: status-pedidos-mq
-  exchanges:
-    direct: direct-exchange
-  routing:
-    key:
-      cozinha: cozinha-key
-      statuspedidos: status-pedidos-key

@@ -10,5 +10,6 @@ public interface IProducaoGateway {
 
   public ProducaoDTO atualizar(ProducaoDTO producaoDTO);
 
+  boolean existePedido(String numeroPedido);
 
 }

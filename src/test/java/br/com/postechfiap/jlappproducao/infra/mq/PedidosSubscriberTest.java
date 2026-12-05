@@ -1,17 +1,19 @@
 package br.com.postechfiap.jlappproducao.infra.mq;
 
-import static org.mockito.Mockito.times;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.jupiter.MockitoExtension;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import br.com.postechfiap.jlappproducao.shared.logger.log.Logger;
 import br.com.postechfiap.jlappproducao.usecase.producao.ProducaoUseCase;
 
-public class PedidosSubscriberTest {
+@ExtendWith(MockitoExtension.class)
+class PedidosSubscriberTest {
 
   @Mock
   private ProducaoUseCase producaoUseCase;
@@ -22,28 +24,17 @@ public class PedidosSubscriberTest {
   @InjectMocks
   private PedidosSubscriber pedidosSubscriber;
 
-  @BeforeEach
-  public void setup() {
-    MockitoAnnotations.openMocks(this);
+  @Test
+  void receiveDelegaParaOUseCase() throws JsonProcessingException {
+    pedidosSubscriber.receive("msg");
+
+    verify(producaoUseCase).processarPedido("msg");
   }
 
   @Test
-  public void shouldLogInfoWhenPedidoIsProcessedSuccessfully() {
-    String message = "testMessage";
-    when(producaoUseCase.processarPedido(message)).thenReturn(true);
+  void receiveNaoEngoleFalha() throws JsonProcessingException {
+    doThrow(new IllegalStateException("banco fora")).when(producaoUseCase).processarPedido("msg");
 
-    pedidosSubscriber.receive(message);
-
-    verify(log, times(1)).info("Pedido para produção processado com sucesso: {}", message);
-  }
-
-  @Test
-  public void shouldLogErrorWhenPedidoProcessingFails() {
-    String message = "testMessage";
-    when(producaoUseCase.processarPedido(message)).thenReturn(false);
-
-    pedidosSubscriber.receive(message);
-
-    verify(log, times(1)).error("Erro ao processar pedido para produção: {}", message);
+    assertThrows(IllegalStateException.class, () -> pedidosSubscriber.receive("msg"));
   }
 }

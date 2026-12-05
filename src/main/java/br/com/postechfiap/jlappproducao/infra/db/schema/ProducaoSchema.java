@@ -27,6 +27,8 @@ public class ProducaoSchema implements Serializable {
 
   private int pedidoId;
 
+  // Idempotência do consumo de cozinha-mq
+  @Column(unique = true)
   private String numeroPedido;
 
   private StatusPagamento statusPagamento;
