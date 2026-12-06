@@ -10,8 +10,7 @@ on:
       - "docs/**"
 
 permissions:
-  contents: read
-  id-token: write   # necessario para OIDC (aws-actions/configure-aws-credentials)
+  contents: read   # o resto por job: id-token só onde assume role AWS
 
 jobs:
 
@@ -65,6 +64,9 @@ jobs:
           fi
 
   publish:
+    permissions:
+      contents: read
+      id-token: write
     if: needs.resolve-env.outputs.environment != ''
     # imagem arm64 nativa: nodes (t4g) e Lambda de todos os ambientes sao Graviton
     runs-on: ubuntu-24.04-arm
@@ -94,7 +96,7 @@ jobs:
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.28.0
         with:
           image-ref: ${{ steps.image.outputs.image }}
           severity: 'CRITICAL,HIGH'
@@ -105,6 +107,9 @@ jobs:
         run: docker push "${{ steps.image.outputs.image }}"
 
   deploy:
+    permissions:
+      contents: read
+      id-token: write
     needs: [resolve-env, publish]
     if: needs.resolve-env.outputs.environment != ''
     runs-on: ubuntu-latest
@@ -153,7 +158,7 @@ jobs:
           echo "::add-mask::$MQ_PASSWORD"
 
           kubectl create secret generic producao-db-secret \
-            --from-literal=url="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}" \
+            --from-literal=url="jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslMode=REQUIRED" \
             --from-literal=username="$DB_USERNAME" \
             --from-literal=password="$DB_PASSWORD" \
             --dry-run=client -o yaml | kubectl apply -f -
