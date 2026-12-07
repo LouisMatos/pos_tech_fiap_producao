@@ -83,8 +83,9 @@ spec:
             valueFrom: { secretKeyRef: { name: producao-db-secret, key: password } }
           - name: SPRING_DATASOURCE_DRIVER_CLASS_NAME
             value: com.mysql.cj.jdbc.Driver
-          - name: SPRING_JPA_HIBERNATE_DDL_AUTO
-            value: validate
+          # ddl-auto vem do application.yml (update), como no pedido: sem ferramenta de
+          # migração, validate derrubava o 1o boot em hom/prod (MySQL vazio) e não criava o
+          # índice único de numeroPedido (idempotência do consumo)
           - name: SPRING_RABBITMQ_HOST
             valueFrom: { secretKeyRef: { name: shared-mq-secret, key: host } }
           - name: SPRING_RABBITMQ_PORT

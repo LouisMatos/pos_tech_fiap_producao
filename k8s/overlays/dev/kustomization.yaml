@@ -65,8 +65,6 @@ patches:
             containers:
               - name: jlapp-producao
                 env:
-                  - name: SPRING_JPA_HIBERNATE_DDL_AUTO
-                    value: update
                   - name: SPRING_RABBITMQ_SSL_ENABLED
                     value: "false"
                   # dev: so C1 (startup mais rapido em node pequeno). hom/prod usam o JIT completo (C2).

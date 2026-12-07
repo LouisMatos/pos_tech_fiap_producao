@@ -2,6 +2,7 @@ package br.com.postechfiap.jlappproducao.usecase.producao;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,6 +34,10 @@ public class ProducaoUseCase {
     mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     ProducaoDTO producaoDTO = mapper.readValue(message, ProducaoDTO.class);
+    // sem numeroPedido a idempotência não vale (o índice único aceita vários NULL): vai para a DLQ
+    if (producaoDTO.getNumeroPedido() == null || producaoDTO.getNumeroPedido().isBlank()) {
+      throw new IllegalArgumentException("Evento de cozinha sem numeroPedido");
+    }
 
     if (producaoGateway.existePedido(producaoDTO.getNumeroPedido())) {
       log.info("Pedido {} já está na produção: mensagem repetida ignorada.",
@@ -54,6 +59,9 @@ public class ProducaoUseCase {
   }
 
 
+  // Transação envolve o save e o publish (com confirm): se o broker recusar, o estado volta e o
+  // cliente pode repetir o PATCH (antes o estado avançava e o evento se perdia).
+  @Transactional
   public ProducaoDTO atualizar(ProducaoDTO producaoDTO, String numero_pedido) {
     ProducaoDTO buscaPedidoNumeroPedido = this.buscaPedidoNumeroPedido(numero_pedido);
 
